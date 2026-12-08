@@ -6,11 +6,12 @@ exposures:
     type: dashboard
     maturity: low
     description: >
-      Executive-facing Power BI dashboard covering monthly revenue trends,
-      customer lifetime value, and product performance. Connects to the
-      Postgres `marts` schema only via the native Postgres connector -
-      never to `staging`, `intermediate`, or `raw`. Planned consumer,
-      declared here so the marts it depends on are visible in lineage.
+      Four-page Power BI report (Revenue, Customers, Retention, Products)
+      built in the Power BI service. Reads the `marts` schema only - never
+      `staging`, `intermediate`, or `raw` - and holds no modeling logic of
+      its own. Loaded from an export of the marts because the service
+      cannot reach a local Postgres. Declared here so the marts it depends
+      on are visible in lineage.
     depends_on:
       - ref('fct_orders')
       - ref('dim_products')

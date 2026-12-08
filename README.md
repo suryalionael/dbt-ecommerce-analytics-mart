@@ -118,7 +118,7 @@ always-current lineage graph is the interactive DAG in `dbt docs generate`
 | Docker Compose | Local Postgres + pgAdmin |
 | pgAdmin | Database browser |
 | GitHub Actions | CI (build + test + docs on every push/PR) |
-| Power BI (planned consumer) | BI layer, connects to the `marts` schema only |
+| Power BI | BI layer, connects to the `marts` schema only |
 | `dbt_utils` | Generic test macros (`accepted_range`, `unique_combination_of_columns`, etc.) |
 
 ## Folder structure
@@ -318,13 +318,30 @@ The `marts` schema is the only layer a BI tool should connect to. Each mart
 answers one business question at one documented grain, so a dashboard needs
 no modeling logic of its own.
 
-The planned consumer is a Power BI dashboard (revenue trend, customer
-lifetime value, product performance). It is declared as a dbt exposure in
+The consumer is a four-page Power BI report, **Olist E-Commerce
+Analytics**, built in the Power BI service on six of the marts. It is
+declared as a dbt exposure in
 [`models/marts/_exposures.yml`](models/marts/_exposures.yml), so the marts
 it depends on show up in the lineage graph and a breaking change to any of
-them is visible before it reaches a report. The dashboard itself is outside
-the scope of this repository, which covers the modeling, testing and CI
-layer.
+them is visible before it reaches a report.
+
+| Revenue (`mart_revenue_growth`) | Customers (`mart_customer_rfm`) |
+|---|---|
+| ![Revenue page](docs/images/dashboard_revenue.jpg) | ![Customers page](docs/images/dashboard_customers.jpg) |
+| **Retention** (`mart_cohort_retention`, `mart_order_gaps`) | **Products** (`mart_product_pareto`, `mart_product_rank_by_category`) |
+| ![Retention page](docs/images/dashboard_retention.jpg) | ![Products page](docs/images/dashboard_products.jpg) |
+
+Every headline number on the report reconciles to the marts: R$15,843,387
+revenue through August 2018, 95,420 customers of whom 2,913 ordered more
+than once, a 29-day median gap between repeat orders (p90 242 days), and
+9,252 class-A products carrying 80% of revenue.
+
+The report holds no modeling logic: each page reads one mart at its
+documented grain, with no relationships between tables, and the only
+measures are counts, averages and number formatting. Because the Power BI
+service can't reach a local Postgres, the report is loaded from an export
+of the `marts` schema rather than a live connection; against a hosted
+warehouse it would use the native connector.
 
 ## Lessons learned
 
