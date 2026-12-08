@@ -19,7 +19,7 @@ performance. **No synthetic or generated data is used anywhere.**
 - [CI](#ci)
 - [Testing & data quality](#testing--data-quality)
 - [dbt docs](#dbt-docs)
-- [Power BI dashboard](#power-bi-dashboard)
+- [BI consumption](#bi-consumption)
 - [Lessons learned](#lessons-learned)
 
 ## Overview
@@ -118,7 +118,7 @@ always-current lineage graph is the interactive DAG in `dbt docs generate`
 | Docker Compose | Local Postgres + pgAdmin |
 | pgAdmin | Database browser |
 | GitHub Actions | CI (build + test + docs on every push/PR) |
-| Power BI | BI layer, connects to the `marts` schema only |
+| Power BI (planned consumer) | BI layer, connects to the `marts` schema only |
 | `dbt_utils` | Generic test macros (`accepted_range`, `unique_combination_of_columns`, etc.) |
 
 ## Folder structure
@@ -201,6 +201,15 @@ These are covered in depth in [`docs/overview.md`](docs/overview.md); summarized
    `postgres`, port `5432`, db `olist`.
 5. Power BI / any BI tool: connect to Postgres `localhost:5432`, database
    `olist`, schema `marts` only.
+
+If port 5432 is already taken by a local Postgres, set `POSTGRES_PORT` (for
+example `POSTGRES_PORT=5435`) before `docker compose up` and before running
+dbt; both read it from the environment.
+
+The raw Olist CSVs under `seeds/raw/olist/` are tracked in git (about
+126 MB) because CI and `docker/init/01_init_raw.sql` load them directly.
+If repository size becomes a problem, the migration path is Git LFS or
+downloading the dataset in CI.
 
 ### Resetting the database
 
@@ -303,19 +312,19 @@ dbt docs generate
 dbt docs serve --port 8081
 ```
 
-> 📸 *Screenshot placeholder — add a screenshot of the generated docs site
-> here (e.g. the `fct_orders` model page and the lineage graph) once you've
-> run `dbt docs serve` locally.*
+## BI consumption
 
-## Power BI dashboard
+The `marts` schema is the only layer a BI tool should connect to. Each mart
+answers one business question at one documented grain, so a dashboard needs
+no modeling logic of its own.
 
-Not yet built. Declared as an exposure in
-[`models/marts/_exposures.yml`](models/marts/_exposures.yml) so the mart's
-downstream consumer is documented even before the report exists — connects
-to the `marts` schema only.
-
-> 📸 *Screenshot placeholder — add dashboard screenshots here once built
-> (e.g. revenue trend, customer LTV distribution, top product categories).*
+The planned consumer is a Power BI dashboard (revenue trend, customer
+lifetime value, product performance). It is declared as a dbt exposure in
+[`models/marts/_exposures.yml`](models/marts/_exposures.yml), so the marts
+it depends on show up in the lineage graph and a breaking change to any of
+them is visible before it reaches a report. The dashboard itself is outside
+the scope of this repository, which covers the modeling, testing and CI
+layer.
 
 ## Lessons learned
 
