@@ -16,12 +16,15 @@ tests:
     description: >
       Reconciliation check (warn severity, intentionally non-blocking).
       Compares dim_customers.lifetime_spend (item price + freight) against
-      what the customer actually paid per olist_order_payments. These are
-      NOT expected to match exactly in real Olist data because
-      payment_value can include installment interest, vouchers, or gift
-      cards that don't map 1:1 onto item price/freight. This test exists to
-      surface that reconciliation gap as a visible, documented signal - not
-      to be silenced. See README "Known Data Quality Findings" for the
-      current baseline (293 customers, ~0.3% of the customer base).
+      what the customer actually paid per olist_order_payments. These come
+      from independent sources and are NOT expected to match exactly in
+      real Olist data. A customer is flagged when the gap exceeds 5% of
+      their item-based spend (R$1 floor). Baseline: 293 customers, ~0.3% of
+      the customer base. About 87% of the gap in value is payments recorded
+      against canceled or unavailable orders that have no item rows; the
+      rest is payment/item mismatches, almost all on multi-installment
+      orders. This test exists to surface that reconciliation gap as a
+      visible, documented signal - not to be silenced. See README "Known
+      data quality findings" for the full breakdown.
     config:
       tags: ['data_quality', 'revenue']

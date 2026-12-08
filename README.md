@@ -245,16 +245,45 @@ the build.
 
 ### Known data quality findings
 
-`customer_spend_accuracy` currently flags **293 of 95,420 customers
-(~0.3%)** where the amount they actually paid diverges from their
-item-based spend by more than 5% (or R$1, whichever is larger). This is
-**expected and intentionally not suppressed** — Olist's `payment_value`
-can legitimately include installment interest, vouchers, or gift cards
-that don't map 1:1 onto `price + freight_value`. The test is configured as
-`warn`, not `error`, specifically so this real, documented data
-characteristic is visible in every `dbt build` without blocking CI. If
-this number grows significantly between runs, that's the signal worth
-investigating - not the existing 293.
+`customer_spend_accuracy` currently flags **293 of 95,419 compared
+customers (~0.3%)** where the amount they actually paid diverges from
+their item-based spend by more than 5%, with a R$1 floor so small-basket
+rounding doesn't trigger it. The total gap is R$23,731.18; 282 customers
+paid more than their item spend and 11 paid less. The median gap is
+R$14.12 and the largest is R$6,368.68.
+
+Breaking the 293 down by cause:
+
+| Cause | Customers | Gap (R$) | Share of gap |
+|---|---|---|---|
+| Payment recorded on an order with **no item rows** (canceled / unavailable) | 83 | 20,722.58 | 87.3% |
+| Paid **more** than `price + freight` on an order with items | 199 | 2,860.38 | 12.1% |
+| Paid **less** than `price + freight` on an order with items | 11 | 148.22 | 0.6% |
+
+- **Most of the money is not interest.** Olist keeps payment rows for
+  canceled and unavailable orders whose item rows are missing.
+  `lifetime_spend` is built from items, so it can't see those orders and
+  the customer looks over-paid by exactly the payment amount. In the three
+  largest cases the canceled order repeats the delivered order's amount to
+  the cent. Leaving those payments out would still flag 211 customers.
+- **Most of the customers fit the installment pattern.** All 199
+  over-paid item orders used more than one installment (88% of flagged
+  customers did, against 52% of all customers). That is consistent with
+  card installment interest, but Olist doesn't itemize interest, so it's
+  an inference rather than a proven cause.
+- **Known limitation.** The test inner-joins to `dim_customers`, which
+  only contains customers with at least one item row. 676 customers have
+  payments but no items at all and are therefore not compared.
+
+The test was verified with a mutation check: inserting one fake R$50
+payment for an unflagged customer moved the count to 294, and deleting it
+returned the count to 293.
+
+This is **expected and intentionally not suppressed**. The test is
+configured as `warn`, not `error`, so this documented data characteristic
+is visible in every `dbt build` without blocking CI. If the number moves
+between runs, that's the signal worth investigating - not the existing
+293.
 
 `active_customers` (`fct_revenue_monthly`) does not filter on
 `order_status`, so a canceled order still counts a customer as active in
